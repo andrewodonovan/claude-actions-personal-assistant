@@ -1,0 +1,39 @@
+name: Daily Review
+
+on:
+  schedule:
+    - cron: '0 18 * * *'   # 19:00 Dublin during BST/IST (UTC+1)
+    - cron: '0 19 * * *'   # 19:00 Dublin during GMT (UTC+0)
+  workflow_dispatch:
+    inputs:
+      force:
+        type: boolean
+        default: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - name: Timezone guard
+        id: guard
+        run: python src/timezone_guard.py --target-hour 19
+      - name: Run daily review
+        if: steps.guard.outputs.run == 'true' || inputs.force == true
+        run: python -m src.orchestrator --task daily-review
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
+          RECIPIENT_EMAIL: ${{ secrets.RECIPIENT_EMAIL }}
+          NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
+          NOTION_TODOS_DB: ${{ secrets.NOTION_TODOS_DB }}
+          NOTION_WATCHLIST_DB: ${{ secrets.NOTION_WATCHLIST_DB }}
+          NOTION_WANTTOGO_DB: ${{ secrets.NOTION_WANTTOGO_DB }}
+          NOTION_MEETINGS_DB: ${{ secrets.NOTION_MEETINGS_DB }}
